@@ -66,6 +66,12 @@ class RankTest(unittest.TestCase):
             {"unique": 0, "total": 0, "average": 0.0},
         )
 
+    def test_summarize_average(self):
+        stats = summarize(count_text("ssh ssh host port"))
+        self.assertEqual(stats["unique"], 3)
+        self.assertEqual(stats["total"], 4)
+        self.assertEqual(stats["average"], 1.33)
+
 
 class RunStoreTest(unittest.TestCase):
     def test_round_trip(self):
@@ -131,6 +137,14 @@ class CliTest(unittest.TestCase):
                 rows = store.load_run(store.latest_run_id())
         self.assertEqual(rows, [("ssh", 2), ("host", 1)])
         self.assertIn("saved run", err)
+
+    def test_top_zero_prints_no_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "notes.txt")
+            path.write_text("ssh host", encoding="utf-8")
+            code, out, _ = self.run_cli([str(path), "--top", "0"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
 
     def test_parser_defaults(self):
         args = build_parser().parse_args(["notes.txt"])
